@@ -158,7 +158,6 @@ function InputPanel({
             <label htmlFor="state">State</label>
             <select
               id="state"
-              name="state"
               value={selectedState}
               onChange={(event) => onStateSelect(event.target.value)}
             >
@@ -174,7 +173,6 @@ function InputPanel({
             <label htmlFor="num_adults">Adults</label>
             <select
               id="num_adults"
-              name="num_adults"
               value={formData.adults.length}
               onChange={(event) => setAdultCount(parseFloat(event.target.value) || 1)}
             >
@@ -188,7 +186,6 @@ function InputPanel({
             <input
               type="number"
               id="num_children"
-              name="num_children"
               min="0"
               max="7"
               value={formData.children.length}
@@ -205,7 +202,6 @@ function InputPanel({
               type="text"
               inputMode="numeric"
               id="tax_unit_magi"
-              name="tax_unit_magi"
               value={incomeDisplay}
               onChange={handleIncomeChange}
               onBlur={handleIncomeBlur}
