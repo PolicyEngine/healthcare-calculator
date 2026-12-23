@@ -8,6 +8,7 @@ from api._shared import (
     handle_options,
     handle_post,
     parse_household_payload,
+    whole_number,
 )
 
 
@@ -20,6 +21,9 @@ class handler(BaseHTTPRequestHandler):
             self,
             lambda raw_payload: compute_household_size(
                 parse_household_payload(raw_payload),
-                max_children=int(raw_payload.get("max_children", DEFAULT_CHILDREN_MAX)),
+                max_children=whole_number(
+                    raw_payload.get("max_children", DEFAULT_CHILDREN_MAX),
+                    "max_children",
+                ),
             ),
         )

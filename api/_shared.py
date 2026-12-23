@@ -95,6 +95,13 @@ def parse_household_payload(raw_payload: dict[str, Any]) -> HouseholdInput:
     return household_input_from_dict(raw_payload)
 
 
+def whole_number(value: Any, name: str) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{name} must be a whole number") from None
+
+
 def _program_detail(
     adults: int,
     children: int,

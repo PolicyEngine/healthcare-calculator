@@ -2,10 +2,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from dataclasses import dataclass, field
 from typing import Any
+
+try:
+    from scripts.number_inputs import read_number_inputs
+except ModuleNotFoundError:
+    # Run as a script, Python looks for modules in this folder.
+    from number_inputs import read_number_inputs
 
 
 DEFAULT_YEAR = 2026
@@ -157,6 +164,25 @@ def _normalize_county(county: str | None, state: str) -> str | None:
     return f"{normalized}_{state}"
 
 
+def _number(value: Any, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        number = math.nan
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a number")
+    return number
+
+
+def _validate_year(year: Any) -> None:
+    from policyengine_core.periods import period
+
+    try:
+        period(year)
+    except ValueError:
+        raise ValueError("year must be a year, such as 2026") from None
+
+
 def _validate_input(payload: HouseholdInput) -> None:
     if payload.state not in STATE_CODES:
         raise ValueError(f"Unsupported state code: {payload.state}")
@@ -178,14 +204,16 @@ def _validate_input(payload: HouseholdInput) -> None:
     for person in payload.people:
         if person.role not in {"head", "spouse", "dependent"}:
             raise ValueError(f"Unsupported role: {person.role}")
-        if person.age < 0:
+        if _number(person.age, f"age for {person.id}") < 0:
             raise ValueError(f"Age must be non-negative for {person.id}")
         if person.immigration_status not in SUPPORTED_IMMIGRATION_STATUSES:
             raise ValueError(
                 f"Unsupported immigration_status for {person.id}: "
                 f"{person.immigration_status}"
             )
-        if person.pregnancy_month is not None and not 1 <= person.pregnancy_month <= 9:
+        if person.pregnancy_month is not None and not (
+            1 <= _number(person.pregnancy_month, f"pregnancy_month for {person.id}") <= 9
+        ):
             raise ValueError(
                 f"pregnancy_month must be between 1 and 9 for {person.id}"
             )
@@ -263,7 +291,11 @@ def build_household_situation(payload: HouseholdInput) -> dict[str, Any]:
 
 def calculate_household(payload: HouseholdInput) -> dict[str, Any]:
     Simulation = _load_simulation()
-    situation = build_household_situation(payload)
+    _validate_year(payload.year)
+    situation = read_number_inputs(
+        build_household_situation(payload),
+        Simulation.default_tax_benefit_system_instance,
+    )
     simulation = Simulation(situation=situation)
     year = payload.year
 
@@ -418,13 +450,15 @@ def calculate_income_series(
 
 
 def household_input_from_dict(data: dict[str, Any]) -> HouseholdInput:
+    if not isinstance(data["people"], list):
+        raise ValueError("people must be a list")
     people = [PersonInput(**person) for person in data["people"]]
     return HouseholdInput(
         state=data["state"],
         year=data.get("year", DEFAULT_YEAR),
         county=data.get("county"),
         zip_code=data.get("zip_code"),
-        tax_unit_magi=float(data.get("tax_unit_magi", 0)),
+        tax_unit_magi=_number(data.get("tax_unit_magi", 0), "tax_unit_magi"),
         people=people,
     )
 
